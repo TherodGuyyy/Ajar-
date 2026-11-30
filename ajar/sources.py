@@ -138,6 +138,7 @@ class Jobicy:
 
 class Himalayas:
     name, label = "himalayas", "Himalayas"
+    may_be_empty = True  # searches can all come back with nothing
     min_interval_hours = 20.0  # their data refreshes once a day
     URL = "https://himalayas.app/jobs/api/search"
     MAX_SEARCHES = 12
@@ -200,5 +201,94 @@ class Himalayas:
                    seniority=_strings(raw.get("seniority")), salary=salary)
 
 
+class RemoteOK:
+    """Their terms ask for a link back to their post and for them to be named as the source."""
+
+    name, label = "remoteok", "Remote OK"
+    min_interval_hours = 5.0  # no published limit found; kept gentle (the feed runs a day late)
+    URL = "https://remoteok.com/api"
+
+    def __init__(self, http):
+        self._http = http
+
+    def fetch(self) -> list[Job]:
+        payload = self._http.request_json("GET", self.URL, service=self.name, **POLITE)
+        if not isinstance(payload, list):
+            raise DataValidationError(f"{self.name}: reply is not a list",
+                                      code="SOURCE_SHAPE_CHANGED")
+        # The first entry is a legal notice, not a job.
+        rows = [row for row in payload
+                if not (isinstance(row, dict) and "legal" in row)]
+        return parse_all(self.name, {"jobs": rows}, self.parse)
+
+    @staticmethod
+    def parse(raw: dict) -> Job:
+        url = _web_link(raw, "url")
+        if not url.lower().startswith("https://remoteok.com/"):
+            raise DataValidationError("'url' does not point to Remote OK")
+        place = html.unescape(str(raw.get("location") or "")).strip()
+        low, high = raw.get("salary_min"), raw.get("salary_max")
+        salary = "-".join(str(v) for v in (low, high) if v)
+        return Job(source="remoteok", title=_required(raw, "position"),
+                   company=_required(raw, "company"), url=url,
+                   description=strip_html(raw.get("description", "")),
+                   published_at=parse_time(raw.get("date") or raw.get("epoch")),
+                   location_text=place, locations=_split_places(place),
+                   salary=f"{salary} (as listed on Remote OK)" if salary else "")
+
+
+REMOTE_WORDS = re.compile(r"\b(remote|home[ -]based|anywhere|worldwide|distributed)\b",
+                          re.IGNORECASE)
+REMOTE_PREFIX = re.compile(r"^\s*(fully\s+remote|remote|home[ -]based)\b[\s\-–—:,]*",
+                           re.IGNORECASE)
+
+
+class GreenhouseBoard:
+    """One company's own careers page, read through Greenhouse's public Job Board API.
+
+    Each company is a separate source, so one broken page raises its own alert
+    and cannot stop the others.
+    """
+
+    min_interval_hours = 5.0
+    may_be_empty = True  # a company can have no remote openings
+
+    def __init__(self, http, token: str, company: str):
+        self._http = http
+        self.token, self.company = token, company
+        self.name = f"greenhouse_{token}"
+        self.label = f"{company} careers page"
+
+    def fetch(self) -> list[Job]:
+        payload = self._http.request_json(
+            "GET", f"https://boards-api.greenhouse.io/v1/boards/{self.token}/jobs",
+            service=self.name, params={"content": "true"})
+        jobs = parse_all(self.name, payload, self.parse)
+        remote = [job for job in jobs if REMOTE_WORDS.search(job.location_text)]
+        log(logging.INFO, "remote_filter", source=self.name, listed=len(jobs),
+            remote=len(remote))
+        return remote
+
+    def parse(self, raw: dict) -> Job:
+        location = raw.get("location")
+        place = ""
+        if isinstance(location, dict):
+            place = str(location.get("name") or "").strip()
+        # "Home based - Worldwide" means: remote, and the place is "Worldwide".
+        area = REMOTE_PREFIX.sub("", place).strip(" ()")
+        # The reply may send the description as escaped HTML, so unescape before stripping.
+        description = strip_html(html.unescape(raw.get("content") or ""))
+        return Job(source=self.name, title=_required(raw, "title"), company=self.company,
+                   url=_web_link(raw, "absolute_url"), description=description,
+                   # updated_at is the documented date; it can be later than the posting date.
+                   published_at=parse_time(raw.get("first_published")
+                                           or raw.get("updated_at")),
+                   location_text=place,
+                   locations=_split_places(area) or (("remote",) if place else None))
+
+
 def build_sources(http, profile: dict) -> list:
-    return [Remotive(http), Jobicy(http), Himalayas(http, profile["himalayas_searches"])]
+    boards = [GreenhouseBoard(http, board["token"], board["company"])
+              for board in profile.get("greenhouse_boards", [])]
+    return [Remotive(http), Jobicy(http), Himalayas(http, profile["himalayas_searches"]),
+            RemoteOK(http), *boards]
