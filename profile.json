@@ -36,5 +36,10 @@
 
   "blocking_phrases": ["us citizens only", "u.s. citizens only", "must be a us citizen", "must be authorized to work in the united states", "must be authorized to work in the us", "authorized to work in the u.s.", "must reside in the united states", "must reside in the us", "must be based in the united states", "must be based in the us", "us-based candidates only", "u.s.-based candidates only", "uk-based candidates only", "eu-based candidates only", "must have the right to work in the uk", "security clearance", "commission only", "commission-only"],
 
-  "himalayas_searches": ["python", "automation", "AI trainer", "data annotation", "data analyst", "data entry", "customer support", "virtual assistant", "community manager", "junior developer"]
+  "himalayas_searches": ["python", "automation", "AI trainer", "data annotation", "data analyst", "data entry", "customer support", "virtual assistant", "community manager", "junior developer"],
+
+  "greenhouse_boards": [
+    {"token": "canonical", "company": "Canonical"},
+    {"token": "remotasks", "company": "Remotasks"}
+  ]
 }

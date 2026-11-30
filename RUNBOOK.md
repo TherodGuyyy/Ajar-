@@ -8,7 +8,7 @@ Find the code from the Telegram warning or the log (Actions → the run → the 
 | `CONFIG_BAD_URL` | Supabase URL is wrong | Use `https://YOURPROJECT.supabase.co` |
 | `CONFIG_INVALID` | `profile.json` has a mistake | Check commas, quotes and the line in the log |
 | `UPSTREAM_AUTH` | A service refused access (log names which) | supabase: use the secret key, run `schema.sql`. telegram: check token, press Start. A job board: it may be blocking GitHub; wait a day |
-| `UPSTREAM_REJECTED` | Request refused | supabase: run `schema.sql` again. telegram: check the chat ID |
+| `UPSTREAM_REJECTED` | Request refused | supabase: run `schema.sql` again. telegram: check the chat ID. A `greenhouse_…` source: open `job-boards.greenhouse.io/TOKEN`; if the page moved or is gone, remove that company from `greenhouse_boards` in `profile.json`. `remoteok`: wait a day |
 | `UPSTREAM_DOWN` | A service did not answer | Nothing. It retries next run. If supabase, check the project is not paused |
 | `UPSTREAM_429` | Called too often | Wait. Avoid repeated manual runs |
 | `CIRCUIT_OPEN` | Calls paused after repeated failures | Nothing. It resets next run |
@@ -20,7 +20,7 @@ Find the code from the Telegram warning or the log (Actions → the run → the 
 | `UNEXPECTED_CRASH` / `AJAR_ERROR` / `UPSTREAM_FAILED` | Something unplanned | Send the `stack_trace` line to your developer |
 
 **Normal, not errors:** `source_skipped_rate_budget` (that board was asked recently;
-Remotive and Jobicy wait 5 hours, Himalayas 20) and a run that sends no alerts.
+Himalayas waits 20 hours, the others 5). `remote_filter` with `remote=0` means that company has no opening labelled remote and a run that sends no alerts.
 
 ## Extreme scenarios
 

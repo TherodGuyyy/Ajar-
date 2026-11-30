@@ -1,6 +1,6 @@
 # Ajar 🚪
 
-**In one sentence:** Ajar checks remote job boards for you, throws away the jobs you cannot
+**In one sentence:** Ajar checks remote job boards and chosen company careers pages for you, throws away the jobs you cannot
 get through the door of, and sends the best of the rest to your Telegram.
 
 ## System Architecture Diagram
@@ -8,8 +8,9 @@ get through the door of, and sends the best of the rest to your Telegram.
 ```mermaid
 flowchart TD
     T["⏰ Alarm clock<br/>GitHub Actions, 4 times a day"] --> C["🎬 Conductor<br/>pipeline.py"]
-    B["📋 Job boards<br/>Remotive, Jobicy, Himalayas"] -->|"1. collect jobs<br/>(sources.py)"| C
-    C -->|"2. can I apply? how good a fit?"| R["⚖️ Judge<br/>rules.py + profile.json"]
+    B["📋 Job boards<br/>Remotive, Jobicy, Himalayas, Remote OK"] -->|"1. collect jobs<br/>(sources.py)"| C
+    G["🏢 Company careers pages<br/>listed in profile.json"] -->|"1. collect remote jobs"| C
+    C -->|"2. can I apply? how good a fit?"| R["⚖️ Judge<br/>rules.py, safety.py + profile.json"]
     R -->|"scored matches"| C
     C -->|"3. save only new ones<br/>(store.py)"| D[("🗄️ Memory<br/>Supabase")]
     D -->|"jobs still waiting"| C
@@ -38,8 +39,11 @@ flowchart TD
 3. Scores of 60 or more are saved. Up to 10 are sent per run, best first. The rest wait.
 
 Ajar reads text with fixed rules, so it can be wrong. Always read the advert yourself.
-**Phase 1 does not check whether a job is a scam.** That is Phase 2. Never pay to apply,
-and never send ID or bank details to a job you have not verified.
+**Safety warnings** (`safety.py`) flag wording about fees, deposits, cheques, early ID or
+bank requests, wallet secrets, chat-app hiring, guaranteed earnings and free email
+addresses. They warn only and do not change the score. They read only the advert text from
+the feed, not the application page, and can be wrong. **No warning does not mean safe.**
+Never pay to apply, and never send ID or bank details to a job you have not verified.
 
 ## Setup
 
@@ -67,8 +71,9 @@ profile.json          what you are looking for (edit this, no code needed)
 schema.sql            creates the database tables
 requirements.txt      the one outside library
 README.md  RUNBOOK.md  .env.example  .gitignore
-ajar/                 __init__ app config errors http logs models pipeline rules sources store telegram
-tests/                __init__ helpers test_rules test_http test_sources test_pipeline test_edges
+ajar/                 __init__ app config errors http logs models pipeline rules safety sources store telegram
+tests/                __init__ helpers test_rules test_safety test_http test_sources test_new_sources
+                      test_pipeline test_edges
 .github/workflows/    ajar.yml (the schedule)   tests.yml (checks every change)
 ```
 
@@ -82,15 +87,27 @@ The four secrets above, plus two optional **repository variables**:
 Edit `profile.json`. `titles` decides which jobs count, `skills` raises the score,
 `min_score` makes it stricter or looser. Matching is on whole words.
 
+**Follow another company** only if its careers page runs on Greenhouse. In an address like
+`job-boards.greenhouse.io/canonical`, the last word is the token. Add
+`{"token": "canonical", "company": "Canonical"}` to `greenhouse_boards` (at most 10).
+Ajar keeps only openings whose location says remote, home based, anywhere, worldwide or
+distributed. A location that does not say so is left out, even if the advert text does.
+Boards on `job-boards.eu.greenhouse.io` have not been checked, so do not add them yet.
+When Greenhouse gives no first-posted date, Ajar uses the last-updated date, so an older
+advert that was edited can look new.
+
 ## Tests
 
 `pip install -r requirements.txt pytest` then `python -m pytest`. No network is used.
 
 ## Sources and fair use
 
-Listings come from [Remotive](https://remotive.com), [Jobicy](https://jobicy.com) and
-[Himalayas](https://himalayas.app). Every alert names and links its source. Ajar is for
-personal use: do not repost these listings to other job boards. Each board's call limit
-is enforced in code. Remotive delays its public listings by 24 hours.
+Listings come from [Remotive](https://remotive.com), [Jobicy](https://jobicy.com),
+[Himalayas](https://himalayas.app), [Remote OK](https://remoteok.com) and company careers
+pages read through the [Greenhouse Job Board API](https://docs.greenhouse.io/job-board.html)
+(currently Canonical and Remotasks). Every alert links to the listing and says where it came
+from. Ajar is for personal use: do not repost these listings. This choice of sources is for
+the personal bot only. It does not clear any of them for the public website.
+Remotive and Remote OK feeds run about a day behind their websites.
 
 When something breaks, see [RUNBOOK.md](RUNBOOK.md).
