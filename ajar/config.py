@@ -1,6 +1,7 @@
 """All configuration in one place: secrets from the environment, preferences from profile.json."""
 
 import json
+import re
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
@@ -70,3 +71,24 @@ def validate_profile(profile: dict) -> None:
             # A plain string here would be matched letter by letter.
             if not isinstance(track[key], list):
                 raise ConfigError(f"profile.json: track '{name}' '{key}' must be a list")
+    _validate_boards(profile.get("greenhouse_boards", []))
+
+
+MAX_BOARDS = 10
+
+
+def _validate_boards(boards) -> None:
+    if not isinstance(boards, list) or len(boards) > MAX_BOARDS:
+        raise ConfigError(f"profile.json: greenhouse_boards must be a list of at most {MAX_BOARDS}")
+    seen = set()
+    for board in boards:
+        token = board.get("token") if isinstance(board, dict) else None
+        company = board.get("company") if isinstance(board, dict) else None
+        # The token goes into a web address, so only plain characters are allowed.
+        if not isinstance(token, str) or not re.fullmatch(r"[a-z0-9_-]{1,60}", token):
+            raise ConfigError("profile.json: each board needs a 'token' using a-z, 0-9, - or _")
+        if not isinstance(company, str) or not company.strip():
+            raise ConfigError(f"profile.json: board '{token}' needs a 'company' name")
+        if token in seen:
+            raise ConfigError(f"profile.json: board '{token}' is listed twice")
+        seen.add(token)

@@ -85,7 +85,7 @@ class Pipeline:
         self.store.save_source_state(source.name, last_attempt_at=stamp(now))
         try:
             jobs = source.fetch()
-            if not jobs and source.name != "himalayas":
+            if not jobs and not getattr(source, "may_be_empty", False):
                 raise UpstreamError(f"{source.name}: feed returned no jobs",
                                     code="SOURCE_EMPTY")
         except AjarError as exc:

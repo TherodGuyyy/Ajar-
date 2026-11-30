@@ -6,8 +6,15 @@ import logging
 from .errors import UpstreamRejected
 from .logs import log
 
-SOURCE_LABELS = {"remotive": "Remotive", "jobicy": "Jobicy", "himalayas": "Himalayas"}
+SOURCE_LABELS = {"remotive": "Remotive", "jobicy": "Jobicy", "himalayas": "Himalayas",
+                 "remoteok": "Remote OK"}
 MAX_LENGTH = 4000
+
+
+def source_label(name: str) -> str:
+    if name.startswith("greenhouse_"):
+        return "the company's careers page"
+    return SOURCE_LABELS.get(name, name)
 
 
 def _clip(text, limit: int) -> str:
@@ -27,13 +34,13 @@ def format_job(row: dict) -> str:
         lines.append(f"💰 {safe(row['salary'], 100)}")
     lines += [f"✅ {safe(r)}" for r in row.get("reasons") or []]
     lines += [f"⚠️ {safe(w)}" for w in row.get("warnings") or []]
-    source = SOURCE_LABELS.get(row["source"], row["source"])
+    source = source_label(row["source"])
     lines.append(f'<a href="{html.escape(row["url"])}">View and apply</a> · via {source}')
     return "\n".join(lines)
 
 
 def plain_job(row: dict) -> str:
-    source = SOURCE_LABELS.get(row["source"], row["source"])
+    source = source_label(row["source"])
     return _clip(f"{row['title']} at {row['company']} ({row['score']}/100)", 500) + \
         f"\n{row['url']}\nvia {source}"
 
