@@ -5,8 +5,10 @@ import pytest
 from ajar.config import validate_profile
 from ajar.errors import ConfigError, DataValidationError, UpstreamRejected
 from ajar.pipeline import Pipeline
+from ajar.models import Match
 from ajar.rules import evaluate, location_status
 from ajar.sources import GreenhouseBoard, Himalayas, RemoteOK, build_sources
+from ajar.store import SupabaseStore
 from ajar.telegram import format_job, plain_job
 
 from .helpers import NOW, PROFILE, FakeNotifier, FakeStore
@@ -35,6 +37,11 @@ class StubHttp:
 
 def board(*rows):
     return GreenhouseBoard(StubHttp({"jobs": list(rows)}), "acme", "Acme")
+
+
+# A title that matches one of the job tracks, first posted long ago.
+OLD_FIT = {**GH, "title": "Junior Technical Support Engineer",
+           "first_published": "2026-01-01T00:00:00Z"}
 
 
 def at(place):
@@ -94,7 +101,44 @@ def test_escaped_description_becomes_plain_text():
 def test_first_published_wins_over_updated_at():
     (job,) = board({**GH, "first_published": "2026-01-01T00:00:00Z"}).fetch()
     assert job.published_at.month == 1
+
+
+def test_old_but_still_listed_company_job_is_kept_with_a_warning():
+    """Bug from the first live run: open company-page jobs were dropped for their age."""
+    (job,) = board(OLD_FIT).fetch()
+    result = evaluate(job, PROFILE, NOW)
+    assert isinstance(result, Match)
+    assert any("Older advert" in warning for warning in result.warnings)
+    assert not any("last 3 days" in reason for reason in result.reasons)
+
+
+def test_recent_company_job_has_no_age_warning():
+    (job,) = board({**OLD_FIT, "first_published": "2026-11-25T10:00:00Z"}).fetch()
+    result = evaluate(job, PROFILE, NOW)
+    assert isinstance(result, Match)
+    assert not any("Older advert" in warning for warning in result.warnings)
+
+
+def test_other_filters_still_apply_to_old_company_jobs():
+    (senior,) = board({**OLD_FIT, "title": "Senior Technical Support Engineer"}).fetch()
+    (closed,) = board({**OLD_FIT, "location": {"name": "Home based - Americas"}}).fetch()
+    assert evaluate(senior, PROFILE, NOW).reason == "excluded_title"
+    assert evaluate(closed, PROFILE, NOW).reason == "location_closed"
+
+
+def test_old_feed_advert_is_still_rejected():
+    (job,) = RemoteOK(StubHttp([LEGAL, {**ROW, "date": "2026-01-01T00:00:00+00:00"}])).fetch()
     assert evaluate(job, PROFILE, NOW).reason == "too_old"
+
+
+def test_queue_expiry_ages_company_jobs_from_when_they_were_found():
+    http = StubHttp()
+    SupabaseStore(http, "https://x.supabase.co", "sb_secret_test").expire_pending(NOW)
+    feeds, companies = (kwargs["params"] for _, kwargs in http.calls)
+    assert feeds["source"] == "not.like.greenhouse_*" and "published_at" in feeds
+    assert companies["source"] == "like.greenhouse_*" and "first_seen_at" in companies
+    assert "published_at" not in companies
+    assert feeds["status"] == companies["status"] == "eq.pending"
 
 
 def test_company_page_uses_its_own_name_in_the_address():
@@ -158,3 +202,11 @@ def test_alerts_name_the_source(source, label):
            "url": "https://example.com/1", "fingerprint": "f"}
     assert label in format_job(row)
     assert label in plain_job(row)
+
+
+def test_cleanup_never_forgets_company_jobs():
+    """Forgetting a job that is still listed would alert on it a second time."""
+    http = StubHttp()
+    SupabaseStore(http, "https://x.supabase.co", "sb_secret_test").prune(NOW, NOW)
+    jobs_delete = http.calls[0][1]["params"]
+    assert jobs_delete["source"] == "not.like.greenhouse_*"
