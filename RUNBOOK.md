@@ -31,11 +31,11 @@ Himalayas waits 20 hours, the others 5). `remote_filter` with `remote=0` means t
 | Rate limit or ban | Obeys short waits, gives up on long ones, tries next run |
 | Key expired or revoked | No retry. Telegram warning. If the Telegram token itself is dead, the cause is only in the Actions log |
 | Database down or paused | Run stops before alerting (so it cannot spam repeats), warns on Telegram, GitHub marks the run failed |
-| Database filling up | Old jobs (180 days) and run records (30 days) are deleted daily |
+| Database filling up | Feed job records (180 days) and run records (30 days) are deleted daily. Company-page records are kept so alerts do not repeat |
 | Duplicates or out-of-order jobs | One fingerprint per company + title. Trade-off: two openings with the same title at one company alert once |
 | Clock and timezones | Everything is UTC; dates without a zone are read as UTC |
 | Restart mid-run | Safe to rerun. At worst one alert repeats |
-| Flood of matches | At most 10 per run; waiting jobs expire after 14 days |
+| Flood of matches | At most 10 per run; waiting jobs expire after 14 days (feeds count from posting, company pages from when Ajar found them) |
 | Runaway or hang | Request timeouts, capped retries and searches, 10-minute job limit, no overlapping runs |
 | Need to stop now | Add repository variable `AJAR_PAUSED` = `true` |
 | **Schedule stops completely** | Ajar cannot report this itself, because it is not running. **If the daily 💓 report is missing for 2 days, check the Actions tab.** GitHub can delay scheduled runs, and in public repositories disables schedules after 60 days without repository activity (re-enable from the Actions tab) |

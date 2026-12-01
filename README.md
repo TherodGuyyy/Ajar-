@@ -31,7 +31,7 @@ flowchart TD
 
 ## How a job gets through
 
-1. **Rejected** if: older than 14 days, undated or expired; senior title; restricted to a
+1. **Rejected** if: older than 14 days (feeds only; see below), undated or expired; senior title; restricted to a
    place that excludes Nigeria; contains a blocking phrase such as "US citizens only";
    asks for more than 4 years of experience; or the **title** matches none of your tracks.
 2. **Scored** out of 100: title match 50, skills up to 30, open location 15 (EMEA 5),
@@ -95,6 +95,12 @@ distributed. A location that does not say so is left out, even if the advert tex
 Boards on `job-boards.eu.greenhouse.io` have not been checked, so do not add them yet.
 When Greenhouse gives no first-posted date, Ajar uses the last-updated date, so an older
 advert that was edited can look new.
+
+**Age rule:** feed adverts older than 14 days are rejected. A company-page job is kept at any
+age while the page lists it, and its alert warns that it is an older advert. It may be a
+long-running talent pool rather than one urgent opening. If it waits more than 14 days in
+Ajar's queue, it expires. A job that closes while waiting can still be sent, so check the link.
+Database cleanup keeps company-page records, so a job listed for months is not alerted twice.
 
 ## Tests
 
