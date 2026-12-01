@@ -21,6 +21,8 @@ class Job:
     seniority: tuple[str, ...] = ()
     expires_at: datetime | None = None
     salary: str = ""
+    # True when the source lists only openings that are open now (a company's own page).
+    open_listing: bool = False
 
     @property
     def fingerprint(self) -> str:

@@ -283,7 +283,7 @@ class GreenhouseBoard:
                    # updated_at is the documented date; it can be later than the posting date.
                    published_at=parse_time(raw.get("first_published")
                                            or raw.get("updated_at")),
-                   location_text=place,
+                   open_listing=True, location_text=place,
                    locations=_split_places(area) or (("remote",) if place else None))
 
 

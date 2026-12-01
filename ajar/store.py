@@ -77,12 +77,19 @@ class SupabaseStore:
                    body={"status": "sent", "sent_at": stamp(now)}, prefer="return=minimal")
         log(logging.INFO, "db_write", table="jobs", change="sent")
 
-    def expire_pending(self, published_before: datetime) -> None:
-        """Never alert on stale jobs that waited too long in the queue."""
-        self._call("PATCH", "jobs",
-                   params={"status": "eq.pending",
-                           "published_at": f"lt.{stamp(published_before)}"},
-                   body={"status": "expired"}, prefer="return=minimal")
+    def expire_pending(self, before: datetime) -> None:
+        """Never alert on stale jobs that waited too long in the queue.
+
+        Feed adverts age from the day they were posted. Company-page jobs can be
+        posted long ago and still be open, so they age from the day Ajar found them.
+        """
+        rules = (("not.like.greenhouse_*", "published_at"),
+                 ("like.greenhouse_*", "first_seen_at"))
+        for source, column in rules:
+            self._call("PATCH", "jobs",
+                       params={"status": "eq.pending", "source": source,
+                               column: f"lt.{stamp(before)}"},
+                       body={"status": "expired"}, prefer="return=minimal")
         log(logging.INFO, "db_write", table="jobs", change="expire_stale")
 
     def add_run(self, row: dict) -> None:
@@ -100,8 +107,14 @@ class SupabaseStore:
         return rows[0] if rows else None
 
     def prune(self, jobs_before: datetime, runs_before: datetime) -> None:
-        """Keep the free database small."""
-        self._call("DELETE", "jobs", params={"first_seen_at": f"lt.{stamp(jobs_before)}"},
+        """Keep the free database small.
+
+        Company-page records are kept: a page can list one job for months, and
+        forgetting it would send the same alert again.
+        """
+        self._call("DELETE", "jobs",
+                   params={"source": "not.like.greenhouse_*",
+                           "first_seen_at": f"lt.{stamp(jobs_before)}"},
                    prefer="return=minimal")
         self._call("DELETE", "run_log", params={"finished_at": f"lt.{stamp(runs_before)}"},
                    prefer="return=minimal")
