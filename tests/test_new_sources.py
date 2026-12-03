@@ -135,8 +135,9 @@ def test_queue_expiry_ages_company_jobs_from_when_they_were_found():
     http = StubHttp()
     SupabaseStore(http, "https://x.supabase.co", "sb_secret_test").expire_pending(NOW)
     feeds, companies = (kwargs["params"] for _, kwargs in http.calls)
-    assert feeds["source"] == "not.like.greenhouse_*" and "published_at" in feeds
-    assert companies["source"] == "like.greenhouse_*" and "first_seen_at" in companies
+    assert feeds["and"] == "(source.not.like.greenhouse_*,source.not.like.ashby_*)"
+    assert companies["or"] == "(source.like.greenhouse_*,source.like.ashby_*)"
+    assert "published_at" in feeds and "first_seen_at" in companies
     assert "published_at" not in companies
     assert feeds["status"] == companies["status"] == "eq.pending"
 
@@ -152,11 +153,13 @@ def test_company_page_uses_its_own_name_in_the_address():
 def test_new_sources_are_built_from_the_profile():
     names = [s.name for s in build_sources(StubHttp(), PROFILE)]
     assert names == ["remotive", "jobicy", "himalayas", "remoteok",
-                     "greenhouse_canonical", "greenhouse_remotasks"]
+                     "greenhouse_canonical", "greenhouse_remotasks",
+                     "greenhouse_consensys", "greenhouse_bitgo", "ashby_kraken.com",
+                     "ashby_chainlink-labs", "ashby_phantom", "ashby_uniswap"]
 
 
 def test_old_profile_without_boards_still_works():
-    old = {k: v for k, v in PROFILE.items() if k != "greenhouse_boards"}
+    old = {k: v for k, v in PROFILE.items() if not k.endswith("_boards")}
     validate_profile(old)
     assert len(build_sources(StubHttp(), old)) == 4
 
@@ -209,4 +212,4 @@ def test_cleanup_never_forgets_company_jobs():
     http = StubHttp()
     SupabaseStore(http, "https://x.supabase.co", "sb_secret_test").prune(NOW, NOW)
     jobs_delete = http.calls[0][1]["params"]
-    assert jobs_delete["source"] == "not.like.greenhouse_*"
+    assert jobs_delete["and"] == "(source.not.like.greenhouse_*,source.not.like.ashby_*)"
