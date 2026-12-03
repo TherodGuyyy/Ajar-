@@ -5,7 +5,16 @@ from datetime import datetime
 
 from .errors import DataValidationError
 from .logs import log
-from .models import Match
+from .models import COMPANY_PREFIXES, Match
+
+
+def _group(condition: str) -> str:
+    """One database filter test for every kind of company page."""
+    return "(" + ",".join(f"source.{condition}.{p}*" for p in COMPANY_PREFIXES) + ")"
+
+
+FEEDS_ONLY = {"and": _group("not.like")}
+COMPANIES_ONLY = {"or": _group("like")}
 
 
 def stamp(moment: datetime) -> str:
@@ -83,11 +92,10 @@ class SupabaseStore:
         Feed adverts age from the day they were posted. Company-page jobs can be
         posted long ago and still be open, so they age from the day Ajar found them.
         """
-        rules = (("not.like.greenhouse_*", "published_at"),
-                 ("like.greenhouse_*", "first_seen_at"))
-        for source, column in rules:
+        rules = ((FEEDS_ONLY, "published_at"), (COMPANIES_ONLY, "first_seen_at"))
+        for which, column in rules:
             self._call("PATCH", "jobs",
-                       params={"status": "eq.pending", "source": source,
+                       params={"status": "eq.pending", **which,
                                column: f"lt.{stamp(before)}"},
                        body={"status": "expired"}, prefer="return=minimal")
         log(logging.INFO, "db_write", table="jobs", change="expire_stale")
@@ -113,7 +121,7 @@ class SupabaseStore:
         forgetting it would send the same alert again.
         """
         self._call("DELETE", "jobs",
-                   params={"source": "not.like.greenhouse_*",
+                   params={**FEEDS_ONLY,
                            "first_seen_at": f"lt.{stamp(jobs_before)}"},
                    prefer="return=minimal")
         self._call("DELETE", "run_log", params={"finished_at": f"lt.{stamp(runs_before)}"},

@@ -6,6 +6,14 @@ from dataclasses import dataclass
 from datetime import datetime
 
 
+# Source names that start like this are a company's own careers page.
+COMPANY_PREFIXES = ("greenhouse_", "ashby_")
+
+
+def is_company_source(name: str) -> bool:
+    return name.startswith(COMPANY_PREFIXES)
+
+
 @dataclass(frozen=True)
 class Job:
     source: str

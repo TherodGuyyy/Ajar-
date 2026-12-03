@@ -8,6 +8,7 @@ import html
 import logging
 import re
 from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
 
 from .errors import DataValidationError, UpstreamError
 from .logs import log
@@ -243,21 +244,28 @@ REMOTE_PREFIX = re.compile(r"^\s*(fully\s+remote|remote|home[ -]based)\b[\s\-–
                            re.IGNORECASE)
 
 
-class GreenhouseBoard:
-    """One company's own careers page, read through Greenhouse's public Job Board API.
+class CompanyBoard:
+    """What every company careers page shares.
 
     Each company is a separate source, so one broken page raises its own alert
     and cannot stop the others.
     """
 
+    ats = ""  # the hiring system the page runs on
     min_interval_hours = 5.0
     may_be_empty = True  # a company can have no remote openings
 
     def __init__(self, http, token: str, company: str):
         self._http = http
         self.token, self.company = token, company
-        self.name = f"greenhouse_{token}"
+        self.name = f"{self.ats}_{token}"
         self.label = f"{company} careers page"
+
+
+class GreenhouseBoard(CompanyBoard):
+    """Read through Greenhouse's public Job Board API."""
+
+    ats = "greenhouse"
 
     def fetch(self) -> list[Job]:
         payload = self._http.request_json(
@@ -287,8 +295,129 @@ class GreenhouseBoard:
                    locations=_split_places(area) or (("remote",) if place else None))
 
 
-def build_sources(http, profile: dict) -> list:
-    boards = [GreenhouseBoard(http, board["token"], board["company"])
-              for board in profile.get("greenhouse_boards", [])]
+def _place_texts(raw: dict) -> list[str]:
+    """The main location plus any extra ones, as written."""
+    extra = raw.get("secondaryLocations")
+    items = [raw.get("location")]
+    if isinstance(extra, list):
+        items += [item.get("location") for item in extra if isinstance(item, dict)]
+    return [item.strip() for item in items if isinstance(item, str) and item.strip()]
+
+
+def _open_places(texts: list[str]) -> tuple[str, ...] | None:
+    """Turn location texts into places. Never returns an empty tuple, which would read as 'open to all'."""
+    places: list[str] = []
+    for text in texts:
+        area = REMOTE_PREFIX.sub("", text).strip(" ()")
+        places += _split_places(area) or ()
+    return tuple(places) or (("remote",) if texts else None)
+
+
+def _is_remote_row(row) -> bool:
+    if not isinstance(row, dict):
+        return True  # keep it, so the parser counts it as a bad record
+    kind = row.get("workplaceType")
+    # "Hybrid" means some days in an office, even when isRemote is also true.
+    return kind == "Remote" or (not kind and row.get("isRemote") is True)
+
+
+class AshbyBoard(CompanyBoard):
+    """Read through Ashby's public Job Postings API (used by many web3 companies)."""
+
+    ats = "ashby"
+
+    def fetch(self) -> list[Job]:
+        payload = self._http.request_json(
+            "GET", f"https://api.ashbyhq.com/posting-api/job-board/{self.token}",
+            service=self.name)
+        rows = payload.get("jobs") if isinstance(payload, dict) else None
+        if not isinstance(rows, list):
+            raise DataValidationError(f"{self.name}: no 'jobs' list in reply",
+                                      code="SOURCE_SHAPE_CHANGED")
+        # If the remote fields vanished, every job would be dropped without a word.
+        if rows and not any(isinstance(r, dict) and ("workplaceType" in r or "isRemote" in r)
+                            for r in rows):
+            raise DataValidationError(f"{self.name}: remote fields are missing",
+                                      code="SOURCE_SHAPE_CHANGED")
+        # Unlisted jobs are not meant to be shown.
+        listed = [r for r in rows
+                  if not (isinstance(r, dict) and r.get("isListed") is False)]
+        remote = parse_all(self.name, {"jobs": [r for r in listed if _is_remote_row(r)]},
+                           self.parse)
+        log(logging.INFO, "remote_filter", source=self.name, listed=len(listed),
+            remote=len(remote))
+        return remote
+
+    def parse(self, raw: dict) -> Job:
+        texts = _place_texts(raw)
+        description = (raw.get("descriptionPlain")
+                       or strip_html(raw.get("descriptionHtml") or ""))
+        return Job(source=self.name, title=_required(raw, "title"), company=self.company,
+                   url=_web_link(raw, "jobUrl"),
+                   description=re.sub(r"\s+", " ", description).strip(),
+                   published_at=parse_time(raw.get("publishedAt")),
+                   open_listing=True, location_text="; ".join(texts[:6]),
+                   locations=_open_places(texts))
+
+
+def _posted_time(value) -> datetime | None:
+    """web3.career says its date format varies, so try ISO, Unix and email-style dates."""
+    parsed = parse_time(value)
+    if parsed or not isinstance(value, str) or not value.strip():
+        return parsed
+    try:
+        stamp = parsedate_to_datetime(value.strip())
+    except (TypeError, ValueError, IndexError):
+        return None
+    return stamp if stamp.tzinfo else stamp.replace(tzinfo=timezone.utc)
+
+
+class Web3Career:
+    """web3.career's free API. The terms: show each job with its own apply_url, unchanged and
+    followable, and keep the token private. Only the 'apply_url' link is ever sent on."""
+
+    name, label = "web3career", "web3.career"
+    min_interval_hours = 5.0
+    URL = "https://web3.career/api/v1"
+
+    def __init__(self, http, token: str):
+        self._http, self._token = http, token
+
+    def fetch(self) -> list[Job]:
+        # The token travels as a query parameter; the HTTP layer never logs web addresses.
+        payload = self._http.request_json(
+            "GET", self.URL, service=self.name, **POLITE,
+            params={"token": self._token, "remote": "true", "limit": 100})
+        # The jobs sit in a nested list inside a mixed root list, so find it, not a fixed position.
+        rows = next((item for item in payload if isinstance(item, list)), None) \
+            if isinstance(payload, list) else None
+        if rows is None:
+            raise DataValidationError(f"{self.name}: no job list in reply",
+                                      code="SOURCE_SHAPE_CHANGED")
+        remote = [r for r in rows if not (isinstance(r, dict) and r.get("remote") is False)]
+        return parse_all(self.name, {"jobs": remote}, self.parse)
+
+    @staticmethod
+    def parse(raw: dict) -> Job:
+        place = html.unescape(str(raw.get("location") or "")).strip()
+        return Job(source="web3career", title=_required(raw, "title"),
+                   company=_required(raw, "company"), url=_web_link(raw, "apply_url"),
+                   description=strip_html(raw.get("description") or ""),
+                   published_at=_posted_time(raw.get("postedAt")),
+                   location_text=place, locations=_open_places([place] if place else []),
+                   salary=str(raw.get("salary") or "").strip())
+
+
+BOARD_TYPES = (("greenhouse_boards", GreenhouseBoard), ("ashby_boards", AshbyBoard))
+
+
+def build_sources(http, profile: dict, web3career_token: str = "") -> list:
+    boards = [board_type(http, board["token"], board["company"])
+              for key, board_type in BOARD_TYPES
+              for board in profile.get(key, [])]
+    optional = [Web3Career(http, web3career_token)] if web3career_token else []
+    if not optional:
+        log(logging.INFO, "source_not_configured", source="web3career",
+            detail="WEB3CAREER_TOKEN is not set, so web3.career is skipped")
     return [Remotive(http), Jobicy(http), Himalayas(http, profile["himalayas_searches"]),
-            RemoteOK(http), *boards]
+            RemoteOK(http), *optional, *boards]

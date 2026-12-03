@@ -5,14 +5,15 @@ import logging
 
 from .errors import UpstreamRejected
 from .logs import log
+from .models import is_company_source
 
 SOURCE_LABELS = {"remotive": "Remotive", "jobicy": "Jobicy", "himalayas": "Himalayas",
-                 "remoteok": "Remote OK"}
+                 "remoteok": "Remote OK", "web3career": "web3.career"}
 MAX_LENGTH = 4000
 
 
 def source_label(name: str) -> str:
-    if name.startswith("greenhouse_"):
+    if is_company_source(name):
         return "the company's careers page"
     return SOURCE_LABELS.get(name, name)
 

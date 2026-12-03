@@ -63,7 +63,7 @@ def main(argv: list[str] | None = None, env=None) -> int:
         if command == "doctor":
             return doctor(store, notifier)
         profile = load_profile(PROFILE_PATH)
-        pipeline = Pipeline(build_sources(http, profile), store, notifier, profile,
+        pipeline = Pipeline(build_sources(http, profile, secrets.web3career_token), store, notifier, profile,
                             clock=lambda: datetime.now(timezone.utc))
         return 1 if pipeline.run()["status"] == "failed" else 0
     except ConfigError as exc:
