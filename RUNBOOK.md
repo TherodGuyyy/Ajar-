@@ -7,8 +7,8 @@ Find the code from the Telegram warning or the log (Actions → the run → the 
 | `CONFIG_MISSING_SECRET` | A secret is missing (the log names it) | Add it in GitHub Actions secrets with that exact name |
 | `CONFIG_BAD_URL` | Supabase URL is wrong | Use `https://YOURPROJECT.supabase.co` |
 | `CONFIG_INVALID` | `profile.json` has a mistake | Check commas, quotes and the line in the log |
-| `UPSTREAM_AUTH` | A service refused access (log names which) | supabase: use the secret key, run `schema.sql`. telegram: check token, press Start. A job board: it may be blocking GitHub; wait a day |
-| `UPSTREAM_REJECTED` | Request refused | supabase: run `schema.sql` again. telegram: check the chat ID. A `greenhouse_…` source: open `job-boards.greenhouse.io/TOKEN`; if the page moved or is gone, remove that company from `greenhouse_boards` in `profile.json`. `remoteok`: wait a day |
+| `UPSTREAM_AUTH` | A service refused access (log names which) | supabase: use the secret key, run `schema.sql`. telegram: check token, press Start. A job board: it may be blocking GitHub; wait a day. `web3career`: the token is wrong or was revoked, so request a new one and replace the `WEB3CAREER_TOKEN` secret |
+| `UPSTREAM_REJECTED` | Request refused | supabase: run `schema.sql` again. telegram: check the chat ID. A `greenhouse_…` source: open `job-boards.greenhouse.io/TOKEN`; if the page moved or is gone, remove that company from `greenhouse_boards` in `profile.json`. An `ashby_…` source: open `jobs.ashbyhq.com/TOKEN` and do the same with `ashby_boards`. `remoteok`: wait a day |
 | `UPSTREAM_DOWN` | A service did not answer | Nothing. It retries next run. If supabase, check the project is not paused |
 | `UPSTREAM_429` | Called too often | Wait. Avoid repeated manual runs |
 | `CIRCUIT_OPEN` | Calls paused after repeated failures | Nothing. It resets next run |
@@ -16,6 +16,7 @@ Find the code from the Telegram warning or the log (Actions → the run → the 
 | `SOURCE_EMPTY` | A board returned zero jobs | Wait. If it repeats, treat as a format change |
 | `DATA_INVALID` | Unexpected data | Read the `detail` field in the log |
 | `TELEGRAM_REJECTED` | One alert could not be sent in any format | Check the chat ID; the job stays waiting |
+| `source_not_configured` (info) | `WEB3CAREER_TOKEN` is not set | Normal. Add the secret only if you want web3.career |
 | `RUN_GAP` | No good run for 18+ hours | Open the Actions tab and read the last failed run |
 | `UNEXPECTED_CRASH` / `AJAR_ERROR` / `UPSTREAM_FAILED` | Something unplanned | Send the `stack_trace` line to your developer |
 

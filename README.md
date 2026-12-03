@@ -73,13 +73,14 @@ requirements.txt      the one outside library
 README.md  RUNBOOK.md  .env.example  .gitignore
 ajar/                 __init__ app config errors http logs models pipeline rules safety sources store telegram
 tests/                __init__ helpers test_rules test_safety test_http test_sources test_new_sources
-                      test_pipeline test_edges
+                      test_web3 test_web3career test_pipeline test_edges
 .github/workflows/    ajar.yml (the schedule)   tests.yml (checks every change)
 ```
 
 ## Environment variables
 
-The four secrets above, plus two optional **repository variables**:
+The four secrets above, plus one optional secret, `WEB3CAREER_TOKEN` (web3.career is skipped
+without it; see below), and two optional **repository variables**:
 `AJAR_PAUSED` (`true` switches Ajar off) and `LOG_LEVEL` (`DEBUG`, `INFO`, `WARN`, `ERROR`).
 
 ## Changing what it looks for
@@ -93,6 +94,21 @@ Edit `profile.json`. `titles` decides which jobs count, `skills` raises the scor
 Ajar keeps only openings whose location says remote, home based, anywhere, worldwide or
 distributed. A location that does not say so is left out, even if the advert text does.
 Boards on `job-boards.eu.greenhouse.io` have not been checked, so do not add them yet.
+
+**Companies on Ashby** (many web3 companies): in `jobs.ashbyhq.com/kraken.com` the last part is
+the token. Add `{"token": "kraken.com", "company": "Kraken"}` to `ashby_boards` (at most 10).
+Ajar keeps jobs marked Remote, skips Hybrid and unlisted ones, and treats a plain "Remote"
+location as unclear, so check where you may apply from.
+
+**web3.career (optional):** request a free token at web3.career/web3-jobs-api, then add it as
+the Actions secret `WEB3CAREER_TOKEN`. Ajar reads up to 100 remote jobs per run and links each
+alert to the job's own `apply_url`, unchanged, as their terms require. Keep the token private
+and use it only for Ajar. Without the token this source is simply skipped.
+
+**Pay and safety:** alerts warn when an advert mentions paying only in tokens, asking you to
+install software for an interview, connecting a wallet to apply, running their code, trading
+your own money, or any fee or deposit. These are warnings, not proof, and no warning never
+means safe. Never pay to start work.
 When Greenhouse gives no first-posted date, Ajar uses the last-updated date, so an older
 advert that was edited can look new.
 
@@ -111,7 +127,10 @@ Database cleanup keeps company-page records, so a job listed for months is not a
 Listings come from [Remotive](https://remotive.com), [Jobicy](https://jobicy.com),
 [Himalayas](https://himalayas.app), [Remote OK](https://remoteok.com) and company careers
 pages read through the [Greenhouse Job Board API](https://docs.greenhouse.io/job-board.html)
-(currently Canonical and Remotasks). Every alert links to the listing and says where it came
+(Canonical, Remotasks, Consensys, BitGo) and Ashby's public job postings API (Kraken,
+Chainlink Labs, Phantom, Uniswap Labs), plus [web3.career](https://web3.career) when you add a
+token. CryptoJobsList is left out: its terms bar scraping and its API needs an application.
+crypto.jobs is left out because its terms could not be read. Every alert links to the listing and says where it came
 from. Ajar is for personal use: do not repost these listings. This choice of sources is for
 the personal bot only. It does not clear any of them for the public website.
 Remotive and Remote OK feeds run about a day behind their websites.

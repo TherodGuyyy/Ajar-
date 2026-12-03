@@ -22,12 +22,17 @@
     },
     "support": {
       "label": "Support / virtual assistant",
-      "titles": ["virtual assistant", "customer support", "customer service", "customer care", "support specialist", "support agent", "support representative", "technical support", "help desk", "chat support", "administrative assistant", "operations assistant", "customer experience"],
+      "titles": ["virtual assistant", "customer support", "customer service", "customer care", "support specialist", "support agent", "support representative", "technical support", "help desk", "chat support", "administrative assistant", "operations assistant", "customer experience", "client support", "client service", "user support", "user operations", "customer operations", "customer success associate", "customer success specialist"],
       "skills": ["zendesk", "intercom", "email", "chat", "crm", "english", "communication", "troubleshooting", "saas", "ticketing", "discord", "telegram", "google workspace"]
+    },
+    "web3_trading": {
+      "label": "Crypto trading / on-chain research",
+      "titles": ["trading analyst", "trading operations", "trading support", "trader support", "junior trader", "crypto trader", "market analyst", "market research analyst", "crypto analyst", "research analyst", "on-chain analyst", "onchain analyst", "blockchain analyst", "investigations analyst"],
+      "skills": ["trading", "crypto", "web3", "solana", "defi", "on-chain", "onchain", "wallet", "wallets", "technical analysis", "charts", "market research", "dex", "exchange", "tokens", "sql", "python"]
     },
     "web3_community": {
       "label": "Web3 community / content",
-      "titles": ["community manager", "community moderator", "moderator", "community support", "community associate", "community lead intern", "social media assistant", "content writer", "developer community", "developer advocate intern"],
+      "titles": ["community manager", "community moderator", "telegram moderator", "discord moderator", "chat moderator", "moderator", "community support", "community specialist", "community coordinator", "community operations", "community associate", "community lead intern", "social media assistant", "content writer", "developer community", "developer advocate intern"],
       "skills": ["web3", "crypto", "solana", "defi", "discord", "telegram", "twitter", "community", "content", "moderation", "onboarding", "github"]
     }
   },
@@ -36,10 +41,19 @@
 
   "blocking_phrases": ["us citizens only", "u.s. citizens only", "must be a us citizen", "must be authorized to work in the united states", "must be authorized to work in the us", "authorized to work in the u.s.", "must reside in the united states", "must reside in the us", "must be based in the united states", "must be based in the us", "us-based candidates only", "u.s.-based candidates only", "uk-based candidates only", "eu-based candidates only", "must have the right to work in the uk", "security clearance", "commission only", "commission-only"],
 
-  "himalayas_searches": ["python", "automation", "AI trainer", "data annotation", "data analyst", "data entry", "customer support", "virtual assistant", "community manager", "junior developer"],
+  "himalayas_searches": ["python", "automation", "AI trainer", "data annotation", "data analyst", "data entry", "customer support", "virtual assistant", "community manager", "junior developer", "web3 community", "crypto analyst"],
 
   "greenhouse_boards": [
     {"token": "canonical", "company": "Canonical"},
-    {"token": "remotasks", "company": "Remotasks"}
+    {"token": "remotasks", "company": "Remotasks"},
+    {"token": "consensys", "company": "Consensys"},
+    {"token": "bitgo", "company": "BitGo"}
+  ],
+
+  "ashby_boards": [
+    {"token": "kraken.com", "company": "Kraken"},
+    {"token": "chainlink-labs", "company": "Chainlink Labs"},
+    {"token": "phantom", "company": "Phantom"},
+    {"token": "uniswap", "company": "Uniswap Labs"}
   ]
 }
