@@ -25,6 +25,11 @@
       "titles": ["virtual assistant", "customer support", "customer service", "customer care", "support specialist", "support agent", "support representative", "technical support", "help desk", "chat support", "administrative assistant", "operations assistant", "customer experience", "client support", "client service", "user support", "user operations", "customer operations", "customer success associate", "customer success specialist"],
       "skills": ["zendesk", "intercom", "email", "chat", "crm", "english", "communication", "troubleshooting", "saas", "ticketing", "discord", "telegram", "google workspace"]
     },
+    "backend_cloud": {
+      "label": "Backend / cloud / DevOps / AI automation",
+      "titles": ["backend developer", "backend engineer", "back-end developer", "back-end engineer", "back end developer", "back end engineer", "software engineer", "software developer", "associate software engineer", "python developer", "python engineer", "full stack developer", "full-stack developer", "full stack engineer", "full-stack engineer", "typescript developer", "typescript engineer", "node.js developer", "nodejs developer", "node developer", "api developer", "api engineer", "devops", "devops engineer", "cloud engineer", "cloud support engineer", "cloud operations", "site reliability engineer", "sre", "platform engineer", "infrastructure engineer", "automation engineer", "ai automation", "workflow automation", "integration engineer", "integrations engineer", "data engineer", "etl developer", "test automation", "qa automation", "ai developer", "ai software engineer", "ai agent", "ai agents", "llm engineer", "applied ai engineer", "prompt engineer", "mlops", "solutions engineer", "technical operations", "release engineer"],
+      "skills": ["python", "typescript", "javascript", "node", "node.js", "fastapi", "flask", "django", "api", "apis", "rest", "sql", "postgresql", "postgres", "supabase", "docker", "kubernetes", "aws", "gcp", "azure", "cloud", "linux", "terraform", "ci/cd", "github actions", "devops", "monitoring", "logging", "microservices", "automation", "n8n", "zapier", "langchain", "llm", "agents", "rag", "openai", "testing", "pytest", "jest", "git", "github"]
+    },
     "web3_trading": {
       "label": "Crypto trading / on-chain research",
       "titles": ["trading analyst", "trading operations", "trading support", "trader support", "junior trader", "crypto trader", "market analyst", "market research analyst", "crypto analyst", "research analyst", "on-chain analyst", "onchain analyst", "blockchain analyst", "investigations analyst"],
@@ -37,11 +42,11 @@
     }
   },
 
-  "excluded_title_words": ["senior", "sr", "lead engineer", "tech lead", "team lead", "principal", "staff engineer", "head of", "director", "vp", "vice president", "chief", "architect", "engineering manager", "product manager", "account executive", "unpaid", "volunteer", "commission only"],
+  "excluded_title_words": ["senior", "sr", "lead engineer", "lead developer", "lead software", "lead backend", "lead devops", "lead cloud", "lead platform", "lead data", "tech lead", "team lead", "principal", "staff engineer", "staff", "iii", "iv", "head of", "director", "vp", "vice president", "chief", "architect", "engineering manager", "product manager", "account executive", "unpaid", "volunteer", "commission only"],
 
   "blocking_phrases": ["us citizens only", "u.s. citizens only", "must be a us citizen", "must be authorized to work in the united states", "must be authorized to work in the us", "authorized to work in the u.s.", "must reside in the united states", "must reside in the us", "must be based in the united states", "must be based in the us", "us-based candidates only", "u.s.-based candidates only", "uk-based candidates only", "eu-based candidates only", "must have the right to work in the uk", "security clearance", "commission only", "commission-only"],
 
-  "himalayas_searches": ["python", "automation", "AI trainer", "data annotation", "data analyst", "data entry", "customer support", "virtual assistant", "community manager", "junior developer", "web3 community", "crypto analyst"],
+  "himalayas_searches": ["python developer", "automation", "AI trainer", "software engineer", "data analyst", "data entry", "customer support", "virtual assistant", "community manager", "backend developer", "cloud devops", "AI automation"],
 
   "greenhouse_boards": [
     {"token": "canonical", "company": "Canonical"},
