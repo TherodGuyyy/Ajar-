@@ -103,25 +103,27 @@ def test_first_published_wins_over_updated_at():
     assert job.published_at.month == 1
 
 
-def test_old_but_still_listed_company_job_is_kept_with_a_warning():
-    """Bug from the first live run: open company-page jobs were dropped for their age."""
+def test_old_company_job_is_rejected_even_if_still_listed():
+    """Owner rule (Dec 5): nothing older than max_age_days is alerted, company pages included."""
     (job,) = board(OLD_FIT).fetch()
-    result = evaluate(job, PROFILE, NOW)
-    assert isinstance(result, Match)
-    assert any("Older advert" in warning for warning in result.warnings)
-    assert not any("last 3 days" in reason for reason in result.reasons)
+    assert evaluate(job, PROFILE, NOW).reason == "too_old"
 
 
-def test_recent_company_job_has_no_age_warning():
+def test_recent_company_job_is_kept():
     (job,) = board({**OLD_FIT, "first_published": "2026-11-25T10:00:00Z"}).fetch()
     result = evaluate(job, PROFILE, NOW)
     assert isinstance(result, Match)
-    assert not any("Older advert" in warning for warning in result.warnings)
+    assert any("last 3 days" in reason for reason in result.reasons)
+
+
+def test_profile_window_is_three_days():
+    assert PROFILE["max_age_days"] == 3
 
 
 def test_other_filters_still_apply_to_old_company_jobs():
-    (senior,) = board({**OLD_FIT, "title": "Senior Technical Support Engineer"}).fetch()
-    (closed,) = board({**OLD_FIT, "location": {"name": "Home based - Americas"}}).fetch()
+    recent = {**OLD_FIT, "first_published": "2026-11-25T10:00:00Z"}
+    (senior,) = board({**recent, "title": "Senior Technical Support Engineer"}).fetch()
+    (closed,) = board({**recent, "location": {"name": "Home based - Americas"}}).fetch()
     assert evaluate(senior, PROFILE, NOW).reason == "excluded_title"
     assert evaluate(closed, PROFILE, NOW).reason == "location_closed"
 
@@ -131,15 +133,12 @@ def test_old_feed_advert_is_still_rejected():
     assert evaluate(job, PROFILE, NOW).reason == "too_old"
 
 
-def test_queue_expiry_ages_company_jobs_from_when_they_were_found():
+def test_queue_expiry_uses_the_page_date_for_every_source():
     http = StubHttp()
     SupabaseStore(http, "https://x.supabase.co", "sb_secret_test").expire_pending(NOW)
-    feeds, companies = (kwargs["params"] for _, kwargs in http.calls)
-    assert feeds["and"] == "(source.not.like.greenhouse_*,source.not.like.ashby_*)"
-    assert companies["or"] == "(source.like.greenhouse_*,source.like.ashby_*)"
-    assert "published_at" in feeds and "first_seen_at" in companies
-    assert "published_at" not in companies
-    assert feeds["status"] == companies["status"] == "eq.pending"
+    (params,) = (kwargs["params"] for _, kwargs in http.calls)
+    assert params["status"] == "eq.pending" and "published_at" in params
+    assert "first_seen_at" not in params
 
 
 def test_company_page_uses_its_own_name_in_the_address():
