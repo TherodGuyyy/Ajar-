@@ -1,6 +1,6 @@
 {
   "min_score": 60,
-  "max_age_days": 14,
+  "max_age_days": 3,
   "max_alerts_per_run": 10,
   "max_years_required": 4,
 

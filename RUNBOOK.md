@@ -36,7 +36,7 @@ Himalayas waits 20 hours, the others 5). `remote_filter` with `remote=0` means t
 | Duplicates or out-of-order jobs | One fingerprint per company + title. Trade-off: two openings with the same title at one company alert once |
 | Clock and timezones | Everything is UTC; dates without a zone are read as UTC |
 | Restart mid-run | Safe to rerun. At worst one alert repeats |
-| Flood of matches | At most 10 per run; waiting jobs expire after 14 days (feeds count from posting, company pages from when Ajar found them) |
+| Flood of matches | At most 10 per run; waiting jobs expire after 3 days (all sources count from the date the page gives) |
 | Runaway or hang | Request timeouts, capped retries and searches, 10-minute job limit, no overlapping runs |
 | Need to stop now | Add repository variable `AJAR_PAUSED` = `true` |
 | **Schedule stops completely** | Ajar cannot report this itself, because it is not running. **If the daily 💓 report is missing for 2 days, check the Actions tab.** GitHub can delay scheduled runs, and in public repositories disables schedules after 60 days without repository activity (re-enable from the Actions tab) |
