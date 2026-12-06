@@ -89,15 +89,11 @@ class SupabaseStore:
     def expire_pending(self, before: datetime) -> None:
         """Never alert on stale jobs that waited too long in the queue.
 
-        Feed adverts age from the day they were posted. Company-page jobs can be
-        posted long ago and still be open, so they age from the day Ajar found them.
+        Every job ages from the date its page gives, the same rule the filter uses.
         """
-        rules = ((FEEDS_ONLY, "published_at"), (COMPANIES_ONLY, "first_seen_at"))
-        for which, column in rules:
-            self._call("PATCH", "jobs",
-                       params={"status": "eq.pending", **which,
-                               column: f"lt.{stamp(before)}"},
-                       body={"status": "expired"}, prefer="return=minimal")
+        self._call("PATCH", "jobs",
+                   params={"status": "eq.pending", "published_at": f"lt.{stamp(before)}"},
+                   body={"status": "expired"}, prefer="return=minimal")
         log(logging.INFO, "db_write", table="jobs", change="expire_stale")
 
     def add_run(self, row: dict) -> None:

@@ -70,9 +70,8 @@ def evaluate(job: Job, profile: dict, now: datetime) -> Match | Rejection:
     if job.published_at is None:
         return Rejection("no_publish_date")
     age = now - job.published_at
-    is_old = age > timedelta(days=profile["max_age_days"])
-    # Age is a guess that a feed advert has closed. A company page already tells us what is open.
-    if is_old and not job.open_listing:
+    # One rule for every source, company pages included: older than max_age_days is out.
+    if age > timedelta(days=profile["max_age_days"]):
         return Rejection("too_old")
     if job.expires_at and job.expires_at <= now:
         return Rejection("expired")
@@ -127,9 +126,6 @@ def evaluate(job: Job, profile: dict, now: datetime) -> Match | Rejection:
     score = max(0, min(score, 100))
     if score < profile["min_score"]:
         return Rejection("low_score")
-    if is_old:
-        warnings.append(f"Older advert ({age.days} days by the page's date), "
-                        "still listed when checked")
     warnings = [*safety_warnings(job.description), *warnings]  # safety shows first
     return Match(job, score, track["label"], tuple(reasons), tuple(warnings))
 
