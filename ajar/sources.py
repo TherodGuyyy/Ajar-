@@ -408,6 +408,57 @@ class Web3Career:
                    salary=str(raw.get("salary") or "").strip())
 
 
+class OpenTrain:
+    """OpenTrain's public jobs API: per-task and contract AI-training work, built for sites like this.
+
+    Their request: keep each job's own link, keep title and pay accurate, show 'via OpenTrain'.
+    No key is needed. Asking with country=NG returns jobs open to Nigeria and jobs with no limit.
+    """
+
+    name, label = "opentrain", "OpenTrain"
+    min_interval_hours = 5.0
+    URL = "https://www.opentrain.ai/app/api/public/v1/jobs"
+    PAGE_SIZE, MAX_PAGES = 25, 3  # newest first, and a 3-day rule needs few pages
+
+    def __init__(self, http):
+        self._http = http
+
+    def fetch(self) -> list[Job]:
+        rows: list = []
+        cursor = None
+        for page in range(self.MAX_PAGES):
+            if page:
+                self._http.sleep(1.0)
+            params = {"order": "newest", "limit": self.PAGE_SIZE, "country": "NG"}
+            if cursor:
+                params["cursor"] = cursor
+            payload = self._http.request_json("GET", self.URL, service=self.name,
+                                              params=params, **POLITE)
+            page_rows = payload.get("jobs") if isinstance(payload, dict) else None
+            if not isinstance(page_rows, list):
+                raise DataValidationError(f"{self.name}: no 'jobs' list in reply",
+                                          code="SOURCE_SHAPE_CHANGED")
+            rows.extend(page_rows)
+            cursor = payload.get("nextCursor")
+            if not cursor:
+                break
+        return parse_all(self.name, {"jobs": rows}, self.parse)
+
+    @staticmethod
+    def parse(raw: dict) -> Job:
+        places = raw.get("location")
+        if isinstance(places, str):
+            places = _split_places(places) or ()
+        names = tuple(str(p) for p in places or [] if p)
+        description = raw.get("description") or strip_html(raw.get("descriptionHtml") or "")
+        return Job(source="opentrain", title=_required(raw, "title"),
+                   company=str(raw.get("company") or "OpenTrain AI").strip() or "OpenTrain AI",
+                   url=_web_link(raw, "url"), description=strip_html(str(description)),
+                   published_at=parse_time(raw.get("datePosted")),
+                   location_text=", ".join(names[:6]) or "Worldwide", locations=names,
+                   salary=str(raw.get("pay") or "").strip())
+
+
 BOARD_TYPES = (("greenhouse_boards", GreenhouseBoard), ("ashby_boards", AshbyBoard))
 
 
@@ -420,4 +471,4 @@ def build_sources(http, profile: dict, web3career_token: str = "") -> list:
         log(logging.INFO, "source_not_configured", source="web3career",
             detail="WEB3CAREER_TOKEN is not set, so web3.career is skipped")
     return [Remotive(http), Jobicy(http), Himalayas(http, profile["himalayas_searches"]),
-            RemoteOK(http), *optional, *boards]
+            RemoteOK(http), OpenTrain(http), *optional, *boards]

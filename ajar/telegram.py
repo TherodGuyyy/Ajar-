@@ -8,7 +8,7 @@ from .logs import log
 from .models import is_company_source
 
 SOURCE_LABELS = {"remotive": "Remotive", "jobicy": "Jobicy", "himalayas": "Himalayas",
-                 "remoteok": "Remote OK", "web3career": "web3.career"}
+                 "remoteok": "Remote OK", "web3career": "web3.career", "opentrain": "OpenTrain"}
 MAX_LENGTH = 4000
 
 
