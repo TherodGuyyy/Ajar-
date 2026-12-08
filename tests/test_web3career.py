@@ -97,7 +97,7 @@ def test_location_stays_unclear_unless_the_advert_says_otherwise(place, status):
 def test_the_source_is_off_without_a_token_and_on_with_one():
     names = lambda token: [s.name for s in build_sources(StubHttp(None), PROFILE, token)]
     assert "web3career" not in names("")
-    assert names("tok")[4] == "web3career"
+    assert names("tok")[5] == "web3career"
     assert source_label("web3career") == "web3.career"
 
 

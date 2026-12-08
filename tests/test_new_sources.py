@@ -151,7 +151,7 @@ def test_company_page_uses_its_own_name_in_the_address():
 
 def test_new_sources_are_built_from_the_profile():
     names = [s.name for s in build_sources(StubHttp(), PROFILE)]
-    assert names == ["remotive", "jobicy", "himalayas", "remoteok",
+    assert names == ["remotive", "jobicy", "himalayas", "remoteok", "opentrain",
                      "greenhouse_canonical", "greenhouse_remotasks",
                      "greenhouse_consensys", "greenhouse_bitgo", "ashby_kraken.com",
                      "ashby_chainlink-labs", "ashby_phantom", "ashby_uniswap"]
@@ -160,7 +160,7 @@ def test_new_sources_are_built_from_the_profile():
 def test_old_profile_without_boards_still_works():
     old = {k: v for k, v in PROFILE.items() if not k.endswith("_boards")}
     validate_profile(old)
-    assert len(build_sources(StubHttp(), old)) == 4
+    assert len(build_sources(StubHttp(), old)) == 5
 
 
 @pytest.mark.parametrize("boards", [
