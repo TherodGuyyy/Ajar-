@@ -8,7 +8,7 @@ Find the code from the Telegram warning or the log (Actions → the run → the 
 | `CONFIG_BAD_URL` | Supabase URL is wrong | Use `https://YOURPROJECT.supabase.co` |
 | `CONFIG_INVALID` | `profile.json` has a mistake | Check commas, quotes and the line in the log |
 | `UPSTREAM_AUTH` | A service refused access (log names which) | supabase: use the secret key, run `schema.sql`. telegram: check token, press Start. A job board: it may be blocking GitHub; wait a day. `web3career`: the token is wrong or was revoked, so request a new one and replace the `WEB3CAREER_TOKEN` secret |
-| `UPSTREAM_REJECTED` | Request refused | supabase: run `schema.sql` again. telegram: check the chat ID. A `greenhouse_…` source: open `job-boards.greenhouse.io/TOKEN`; if the page moved or is gone, remove that company from `greenhouse_boards` in `profile.json`. An `ashby_…` source: open `jobs.ashbyhq.com/TOKEN` and do the same with `ashby_boards`. `remoteok`: wait a day |
+| `UPSTREAM_REJECTED` | Request refused | supabase: run `schema.sql` again. telegram: check the chat ID. A `greenhouse_…` source: open `job-boards.greenhouse.io/TOKEN`; if the page moved or is gone, remove that company from `greenhouse_boards` in `profile.json`. An `ashby_…` source: open `jobs.ashbyhq.com/TOKEN` and do the same with `ashby_boards`. `remoteok`: wait a day. `opentrain`: wait an hour, it allows 600 requests a minute |
 | `UPSTREAM_DOWN` | A service did not answer | Nothing. It retries next run. If supabase, check the project is not paused |
 | `UPSTREAM_429` | Called too often | Wait. Avoid repeated manual runs |
 | `CIRCUIT_OPEN` | Calls paused after repeated failures | Nothing. It resets next run |

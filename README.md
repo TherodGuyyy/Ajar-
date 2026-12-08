@@ -8,7 +8,7 @@ get through the door of, and sends the best of the rest to your Telegram.
 ```mermaid
 flowchart TD
     T["⏰ Alarm clock<br/>GitHub Actions, 4 times a day"] --> C["🎬 Conductor<br/>pipeline.py"]
-    B["📋 Job boards<br/>Remotive, Jobicy, Himalayas, Remote OK"] -->|"1. collect jobs<br/>(sources.py)"| C
+    B["📋 Job boards<br/>Remotive, Jobicy, Himalayas, Remote OK, OpenTrain"] -->|"1. collect jobs<br/>(sources.py)"| C
     G["🏢 Company careers pages<br/>listed in profile.json"] -->|"1. collect remote jobs"| C
     C -->|"2. can I apply? how good a fit?"| R["⚖️ Judge<br/>rules.py, safety.py + profile.json"]
     R -->|"scored matches"| C
@@ -121,7 +121,7 @@ advert that was edited can look new.
 ## Sources and fair use
 
 Listings come from [Remotive](https://remotive.com), [Jobicy](https://jobicy.com),
-[Himalayas](https://himalayas.app), [Remote OK](https://remoteok.com) and company careers
+[Himalayas](https://himalayas.app), [Remote OK](https://remoteok.com), [OpenTrain](https://www.opentrain.ai) (its public jobs API, per-task AI work, shown as "via OpenTrain") and company careers
 pages read through the [Greenhouse Job Board API](https://docs.greenhouse.io/job-board.html)
 (Canonical, Remotasks, Consensys, BitGo) and Ashby's public job postings API (Kraken,
 Chainlink Labs, Phantom, Uniswap Labs), plus [web3.career](https://web3.career) when you add a
